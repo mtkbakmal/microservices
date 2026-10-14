@@ -2,12 +2,11 @@ import httpx
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Response, Request, status
 
-#TODO придумать лайфспан
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-
     yield
-
+    await users_client.aclose()
+    await orders_client.aclose()
 
 app = FastAPI(title="Proxy Server", version="0.1", lifespan=lifespan)
 
@@ -16,6 +15,36 @@ TARGET_URL_ORDERS = "http://127.0.0.1:8002"
 
 users_client = httpx.AsyncClient(base_url=TARGET_URL_USERS)
 orders_client = httpx.AsyncClient(base_url=TARGET_URL_ORDERS)
+
+@app.get("/health", status_code=status.HTTP_200_OK)
+async def health():
+    checks = {
+        "users-service": False,
+        "orders-service": False
+    }
+
+    try:
+        users_response = await users_client.get(url="/health", timeout=2.0)
+        if users_response.status_code == 200:
+            checks["users-service"] = True
+
+    except httpx.RequestError as euser:
+        checks["users-service"] = False
+        print(f"users-service error: {euser}")
+
+    try:
+        orders_response = await orders_client.get(url="/health", timeout=2.0)
+        if orders_response.status_code == 200:
+            checks["orders-service"] = True
+
+    except httpx.RequestError as eorder:
+        checks["orders-service"] = False
+        print(f"orders-service error: {eorder}")
+
+    if not all(checks.values()):
+        return Response(content=f"Service error. Details: {checks}", status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+    return Response(content=f"Service is healthy. Details: {checks}")
 
 @app.api_route("/{path:path}", methods=["GET", "POST"])
 async def proxy(request: Request, path: str):
@@ -53,7 +82,3 @@ async def proxy(request: Request, path: str):
         status_code=response.status_code,
         headers=dict(response.headers)
     )
-
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app=app, host="127.0.0.1", port=8000)
