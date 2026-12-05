@@ -3,8 +3,9 @@ from fastapi import FastAPI, HTTPException, status
 from fastapi.responses import Response
 from sqlalchemy import select
 from db.database import SessionDep, engine, Base
-from models import User
+from db.models import User
 from schemas import UserCreate, UserRead
+from security.security import get_password_hash, verify_password
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -21,7 +22,12 @@ async def healthcheck():
 
 @app.post("/users", response_model=UserRead)
 async def create_user(user_data: UserCreate, session: SessionDep):
-    new_user = User(username=user_data.username, password=user_data.password)
+    result = await session.execute(select(User).where(User.username == user_data.username))
+    existing_user = result.scalar_one_or_none()
+    if existing_user:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Similar username already exists")
+    hashed_password = get_password_hash(user_data.password)
+    new_user = User(username=user_data.username, hashed_password=hashed_password)
     session.add(new_user)
     await session.commit()
     await session.refresh(new_user)
