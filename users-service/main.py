@@ -15,6 +15,10 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan, title="Users Microservice", version="0.1")
 
+@app.get("/health", status_code=status.HTTP_200_OK)
+async def healthcheck():
+    return Response(content="Service is up")
+
 @app.post("/users", response_model=UserRead)
 async def create_user(user_data: UserCreate, session: SessionDep):
     new_user = User(username=user_data.username, password=user_data.password)
@@ -35,6 +39,3 @@ async def get_user(user_id: int, session: SessionDep):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     return user
 
-@app.get("/health", status_code=status.HTTP_200_OK)
-async def healthcheck():
-    return Response(content="Service is up")

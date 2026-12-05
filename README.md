@@ -15,3 +15,15 @@ Put the right secrets into the .env
 ``` bash
 docker compose up --build -d
 ```
+
+3. How to use.
+``` bash
+curl -i -X POST http://localhost:8080/users \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "alex",
+    "password": "1234"
+  }'
+
+curl -i http://localhost:8080/users
+```
