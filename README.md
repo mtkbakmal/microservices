@@ -2,7 +2,7 @@
 
 My little project for learning DevOps and Development.
 
-Three independent services working simultaniously with Docker containerization and Docker Compose orcestration.
+Three independent services working simultaneously with Docker containerization and Docker Compose orchestration.
 The system should support basic users and orders control through a single entry point(api-gateway).
 
 ## Architecture
@@ -13,7 +13,7 @@ The system should support basic users and orders control through a single entry 
 | users-service | microservice | FastAPI+asyncpg | 8001 | - |
 | orders-service | microservice | FastAPI+redis | 8002 | - |
 | postgres | infrastructure | PostgreSQL 18 | 5432 | - |
-|redis | infrastructure | redis 7 | 6379 | - |
+| redis | infrastructure | redis 7 | 6379 | - |
 
 ## Installation
 
@@ -36,7 +36,7 @@ curl -i -X POST http://localhost:8080/users \
   -H "Content-Type: application/json" \
   -d '{
     "username": "alex",
-    "email": "abc@gmail.com
+    "email": "abc@gmail.com",
     "password": "1234"
   }'
 

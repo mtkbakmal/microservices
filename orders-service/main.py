@@ -2,7 +2,7 @@ from fastapi import FastAPI, Response, status, Depends, Request, HTTPException
 from contextlib import asynccontextmanager
 import redis.asyncio as redis
 import os, httpx, logging, sys
-from schemas import OrderCreate, OrderResponse
+from schemas import OrderCreate, OrderResponse, OrderListResponse
 
 REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")
 TARGET_URL_USERS = os.getenv("TARGET_URL_USERS", "http://users-service:8001")
@@ -23,7 +23,7 @@ logging.basicConfig(
 
 logger = logging.getLogger("app")
 
-app = FastAPI(lifespan=lifespan, title="Orders Microservice", version="0.1")
+app = FastAPI(lifespan=lifespan, title="Orders Microservice", version="1.0")
 
 async def get_redis(request: Request) -> redis.Redis:
     return request.app.state.redis
@@ -32,9 +32,6 @@ async def get_redis(request: Request) -> redis.Redis:
 async def healthcheck(r: redis.Redis = Depends(get_redis)):
   try:
     await r.ping()
-    users_res = await app.state.users_client.get("/health", timeout=2.0)
-    users_res.raise_for_status()
-
     return Response(content="Service is up", status_code=status.HTTP_200_OK)
   except Exception:
     logger.exception("Orders service healthcheck failed")
@@ -50,17 +47,14 @@ async def create_order(order: OrderCreate, r: redis.Redis = Depends(get_redis)):
     except httpx.RequestError:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Users service is unavailable")
 
-    if users_response.status_code == status.HTTP_404_NOT_FOUND:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-
-    if users_response.is_error:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Failed to verify user")
+    if users_response.status_code != 200:
+        raise HTTPException(502, "Failed to verify user")
     
     key = f"order:{order.user_id}:{order.item}"
     new_total = await r.incrby(key, order.qty)
     return OrderResponse(user_id=order.user_id, item=order.item, total_qty=new_total)
 
-@app.get("/orders/{user_id}")
+@app.get("/orders/{user_id}", response_model=OrderListResponse)
 async def get_user_orders(user_id: int, r: redis.Redis = Depends(get_redis)):
     prefix = f"order:{user_id}:"
     keys = [key async for key in r.scan_iter(match=f"{prefix}*")]

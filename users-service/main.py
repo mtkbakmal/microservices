@@ -24,7 +24,7 @@ logging.basicConfig(
 
 logger = logging.getLogger("app")
 
-app = FastAPI(lifespan=lifespan, title="Users Microservice", version="0.1")
+app = FastAPI(lifespan=lifespan, title="Users Microservice", version="1.0")
 
 @app.get("/health", status_code=status.HTTP_200_OK)
 async def healthcheck(session: SessionDep):
@@ -82,7 +82,7 @@ async def get_users(session: SessionDep):
     result = await session.execute(select(User))
     return result.scalars().all()
 
-@app.get("/users/{id}", response_model=list[UserRead], status_code=status.HTTP_200_OK)
+@app.get("/users/{id}", response_model=UserRead, status_code=status.HTTP_200_OK)
 async def get_user(user_id: int, session: SessionDep):
     user = await session.get(User, user_id)
 
