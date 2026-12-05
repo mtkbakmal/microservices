@@ -27,3 +27,4 @@ curl -i -X POST http://localhost:8080/users \
 
 curl -i http://localhost:8080/users
 ```
+or use Postman
