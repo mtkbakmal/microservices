@@ -1,5 +1,6 @@
 services:
   api-gateway:
+    restart: unless-stopped
     build: ./api-gateway
     ports:
       - "8080:8080"
@@ -7,12 +8,15 @@ services:
       - TARGET_URL_USERS=http://users-service:8001
       - TARGET_URL_ORDERS=http://orders-service:8002
     depends_on:
-      - users-service
-      - orders-service
+      users-service:
+        condition: service_healthy
+      orders-service:
+        condition: service_healthy
     networks:
       - service-net
 
   users-service:
+    restart: unless-stopped
     build: ./users-service
     environment:
       - DB_USER=${DB_USER}
@@ -25,8 +29,15 @@ services:
         condition: service_healthy
     networks:
       - service-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   orders-service:
+    restart: unless-stopped
     build: ./orders-service
     environment:
       - REDIS_URL=redis://redis:6379/0
@@ -35,8 +46,15 @@ services:
         condition: service_healthy
     networks:
       - service-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   postgres:
+    restart: unless-stopped
     image: postgres:18-alpine
     environment:
       POSTGRES_USER: ${DB_USER}
@@ -45,7 +63,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -53,6 +71,7 @@ services:
       - service-net
 
   redis:
+    restart: unless-stopped
     image: redis:7-alpine
     volumes:
       - redis_data:/data

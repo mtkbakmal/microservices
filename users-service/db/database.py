@@ -12,6 +12,8 @@ from fastapi import Depends
 
 engine = create_async_engine(
     url=settings.database_url,
+    pool_pre_ping=True,
+    pool_recycle=300,
     echo=False,
 )
 
