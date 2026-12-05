@@ -6,7 +6,9 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 from sqlalchemy.orm import DeclarativeBase
-from config import settings
+from db.config import settings
+from typing import Annotated
+from fastapi import Depends
 
 engine = create_async_engine(
     url=settings.database_url,
@@ -16,7 +18,7 @@ engine = create_async_engine(
 async_session_factory = async_sessionmaker(
     bind=engine,
     class_=AsyncSession,
-    expire_on_commit=False
+    expire_on_commit=False,
 )
 
 class Base(AsyncAttrs, DeclarativeBase):
@@ -25,3 +27,5 @@ class Base(AsyncAttrs, DeclarativeBase):
 async def get_async_session() -> AsyncGenerator[AsyncSession, None]:
     async with async_session_factory() as session:
         yield session
+
+SessionDep = Annotated[AsyncSession, Depends(get_async_session)]

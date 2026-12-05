@@ -1,5 +1,4 @@
 from sqlalchemy.engine import URL
-from sqlalchemy.ext.asyncio import create_async_engine
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):

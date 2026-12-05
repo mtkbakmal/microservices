@@ -1,4 +1,4 @@
-import httpx
+import httpx, os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Response, Request, status
 
@@ -10,8 +10,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Proxy Server", version="0.1", lifespan=lifespan)
 
-TARGET_URL_USERS = "http://127.0.0.1:8001"
-TARGET_URL_ORDERS = "http://127.0.0.1:8002"
+TARGET_URL_USERS = os.getenv("TARGET_URL_USERS", "http://users-service:8001")
+TARGET_URL_ORDERS = os.getenv("TARGET_URL_ORDERS", "http://orders-service:8002")
 
 users_client = httpx.AsyncClient(base_url=TARGET_URL_USERS)
 orders_client = httpx.AsyncClient(base_url=TARGET_URL_ORDERS)
@@ -50,7 +50,7 @@ async def health():
 async def proxy(request: Request, path: str):
     if path.startswith("users"):
         client = users_client
-        url = path
+        url = f"/{path}"
 
     elif path.startswith("orders"):
         client = orders_client
@@ -77,8 +77,14 @@ async def proxy(request: Request, path: str):
     except httpx.RequestError as exc:
         return Response(content=f"Proxy error {exc}", status_code=status.HTTP_502_BAD_GATEWAY)
 
+    excluded_headers = {"content-encoding", "content-lenght", "transfer-encoding", "connection"}
+    resp_headers = {
+        k: v for k, v in response.headers.items()
+        if k.lower() not in excluded_headers
+    }
+
     return Response(
         content=response.content,
         status_code=response.status_code,
-        headers=dict(response.headers)
+        headers=resp_headers,
     )
