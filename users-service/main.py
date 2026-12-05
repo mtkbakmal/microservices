@@ -20,25 +20,25 @@ app = FastAPI(lifespan=lifespan, title="Users Microservice", version="0.1")
 async def healthcheck():
     return Response(content="Service is up")
 
-@app.post("/users", response_model=UserRead)
+@app.post("/users", response_model=UserRead, status_code=status.HTTP_201_CREATED)
 async def create_user(user_data: UserCreate, session: SessionDep):
-    result = await session.execute(select(User).where(User.username == user_data.username))
+    result = await session.execute(select(User).where(User.email == user_data.email))
     existing_user = result.scalar_one_or_none()
     if existing_user:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Similar username already exists")
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Similar email already exists")
     hashed_password = get_password_hash(user_data.password)
-    new_user = User(username=user_data.username, hashed_password=hashed_password)
+    new_user = User(username=user_data.username, email=user_data.email, hashed_password=hashed_password)
     session.add(new_user)
     await session.commit()
     await session.refresh(new_user)
     return new_user
 
-@app.get("/users", response_model=list[UserRead])
+@app.get("/users", response_model=list[UserRead], status_code=status.HTTP_200_OK)
 async def get_users(session: SessionDep):
     result = await session.execute(select(User))
     return result.scalars().all()
 
-@app.get("/users/{id}", response_model=list[UserRead])
+@app.get("/users/{id}", response_model=list[UserRead], status_code=status.HTTP_200_OK)
 async def get_user(user_id: int, session: SessionDep):
     user = await session.get(User, user_id)
     if not user:

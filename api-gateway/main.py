@@ -46,7 +46,7 @@ async def health():
 
     return Response(content=f"Service is healthy. Details: {checks}")
 
-@app.api_route("/{path:path}", methods=["GET", "POST"])
+@app.api_route("/{path:path}", methods=["GET", "POST"], status_code=status.HTTP_200_OK)
 async def proxy(request: Request, path: str):
     if path.startswith("users"):
         client = users_client
@@ -77,7 +77,7 @@ async def proxy(request: Request, path: str):
     except httpx.RequestError as exc:
         return Response(content=f"Proxy error {exc}", status_code=status.HTTP_502_BAD_GATEWAY)
 
-    excluded_headers = {"content-encoding", "content-lenght", "transfer-encoding", "connection"}
+    excluded_headers = {"content-encoding", "content-length", "transfer-encoding", "connection"}
     resp_headers = {
         k: v for k, v in response.headers.items()
         if k.lower() not in excluded_headers

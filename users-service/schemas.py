@@ -2,6 +2,7 @@ from pydantic import BaseModel, ConfigDict
 
 class UserCreate(BaseModel):
     username: str
+    email: str
     password: str
 
 class UserRead(BaseModel):

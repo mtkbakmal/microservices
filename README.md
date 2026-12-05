@@ -36,6 +36,7 @@ curl -i -X POST http://localhost:8080/users \
   -H "Content-Type: application/json" \
   -d '{
     "username": "alex",
+    "email": "abc@gmail.com
     "password": "1234"
   }'
 
