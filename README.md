@@ -1,12 +1,14 @@
 # Microservices Architecture
+
 My little project for learning DevOps and Development.
 
 Three independent services working simultaniously with Docker containerization and Docker Compose orcestration.
 The system should support basic users and orders control through a single entry point(api-gateway).
 
 ## Architecture
+
 | Component | Type | Stack | Port | Exposed Port |
-|---|---|
+|---|---|---|---|---|
 | api-gateway | microservice | FastAPI+httpx | 8080 | 8080 |
 | users-service | microservice | FastAPI+asyncpg | 8001 | - |
 | orders-service | microservice | FastAPI+redis | 8002 | - |
@@ -14,6 +16,7 @@ The system should support basic users and orders control through a single entry 
 |redis | infrastructure | redis 7 | 6379 | - |
 
 ## Installation
+
 1. Setup the environment
 ``` bash
 git clone https://github.com/mtkbakmal/microservices.git
