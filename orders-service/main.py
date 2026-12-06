@@ -30,11 +30,13 @@ async def get_redis(request: Request) -> redis.Redis:
 
 @app.get("/health", status_code=status.HTTP_200_OK)
 async def healthcheck(r: redis.Redis = Depends(get_redis)):
+  """Pings redis and logs if catches an exception."""
+
   try:
     await r.ping()
     return Response(content="Service is up", status_code=status.HTTP_200_OK)
-  except Exception:
-    logger.exception("Orders service healthcheck failed")
+  except Exception as exc:
+    logger.exception(f"Orders service healthcheck failed: {exc}")
     raise HTTPException(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         detail="Service unavailable",
@@ -42,9 +44,12 @@ async def healthcheck(r: redis.Redis = Depends(get_redis)):
 
 @app.post("/orders", response_model=OrderResponse, status_code=status.HTTP_200_OK)
 async def create_order(order: OrderCreate, r: redis.Redis = Depends(get_redis)):
+    """Creates an order and returns an OrderResponse class."""
+
     try:
         users_response = await app.state.users_client.get(url=f"/users/{order.user_id}")
-    except httpx.RequestError:
+    except httpx.RequestError as err:
+        logger.error(f"request error: {err}")
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Users service is unavailable")
 
     if users_response.status_code != 200:
@@ -56,6 +61,8 @@ async def create_order(order: OrderCreate, r: redis.Redis = Depends(get_redis)):
 
 @app.get("/orders/{user_id}", response_model=OrderListResponse)
 async def get_user_orders(user_id: int, r: redis.Redis = Depends(get_redis)):
+    """Returns all the orders of a certain user."""
+
     prefix = f"order:{user_id}:"
     keys = [key async for key in r.scan_iter(match=f"{prefix}*")]
 

@@ -28,6 +28,8 @@ app = FastAPI(lifespan=lifespan, title="Users Microservice", version="1.0")
 
 @app.get("/health", status_code=status.HTTP_200_OK)
 async def healthcheck(session: SessionDep):
+  """Creates a new healthcheck user and deletes it. If succesful returns status code 200"""
+
   suffix = uuid4().hex[:8]
   try:
     health_user = User(
@@ -52,10 +54,11 @@ async def healthcheck(session: SessionDep):
 
     await session.commit()
     return Response(content="Service is up", status_code=status.HTTP_200_OK)
-  except HTTPException:
+  except HTTPException as exc:
+    logger.exception(f"healthcheck failed(http): {exc}")
     raise
   except Exception as exc:
-    logger.exception("Healthcheck failed")
+    logger.exception(f"healthcheck failed: {exc}")
     await session.rollback()
     raise HTTPException(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -64,6 +67,8 @@ async def healthcheck(session: SessionDep):
 
 @app.post("/users", response_model=UserRead, status_code=status.HTTP_201_CREATED)
 async def create_user(user_data: UserCreate, session: SessionDep):
+    """Creates a new user if the same email is not already in use."""
+
     result = await session.execute(select(User).where(User.email == user_data.email))
     existing_user = result.scalar_one_or_none()
 
@@ -79,11 +84,15 @@ async def create_user(user_data: UserCreate, session: SessionDep):
 
 @app.get("/users", response_model=list[UserRead], status_code=status.HTTP_200_OK)
 async def get_users(session: SessionDep):
+    """Returns all the users."""
+
     result = await session.execute(select(User))
     return result.scalars().all()
 
 @app.get("/users/{id}", response_model=UserRead, status_code=status.HTTP_200_OK)
 async def get_user(user_id: int, session: SessionDep):
+    """Returns a certaim user."""
+    
     user = await session.get(User, user_id)
 
     if not user:
