@@ -1,7 +1,8 @@
 services:
   api-gateway:
     restart: unless-stopped
-    build: ./api-gateway
+    image: ghcr.io/mtkbakmal/microservices/api-gateway:latest
+    #build: ./api-gateway
     ports:
       - "8080:8080"
     environment:
@@ -23,7 +24,8 @@ services:
 
   users-service:
     restart: unless-stopped
-    build: ./users-service
+    image: ghcr.io/mtkbakmal/microservices/users-service:latest
+    #build: ./users-service
     environment:
       - DB_USER=${DB_USER}
       - DB_PASSWORD=${DB_PASSWORD}
@@ -44,7 +46,8 @@ services:
 
   orders-service:
     restart: unless-stopped
-    build: ./orders-service
+    image: ghcr.io/mtkbakmal/microservices/orders-service:latest
+    #build: ./orders-service
     environment:
       - REDIS_URL=redis://redis:6379/0
     depends_on:

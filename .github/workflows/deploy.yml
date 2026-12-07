@@ -6,7 +6,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_PREFIX: ${{ mtkbakmal/microservices }}
+  IMAGE_PREFIX: ${{ github.repository }}   # например: mtkbakmal/microservices
 
 jobs:
   build-and-push:
