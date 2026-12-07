@@ -31,3 +31,5 @@ async def get_async_session() -> AsyncGenerator[AsyncSession, None]:
         yield session
 
 SessionDep = Annotated[AsyncSession, Depends(get_async_session)]
+
+from db.models import User
