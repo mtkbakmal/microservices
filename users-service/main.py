@@ -11,8 +11,10 @@ from uuid import uuid4
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    logger.info(f"Tables in metadata BEFORE create_all: {Base.metadata.tables.keys()}")
     async with engine.connect() as conn:
         await conn.run_sync(Base.metadata.create_all)
+    logger.info(f"Tables in metadata AFTER create_all: {Base.metadata.tables.keys()}")
     yield
     await engine.dispose()
 
