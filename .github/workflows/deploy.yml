@@ -6,7 +6,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_PREFIX: ${{ github.repository }}   # например: mtkbakmal/microservices
+  IMAGE_PREFIX: ${{ github.repository }}
 
 jobs:
   build-and-push:
@@ -43,17 +43,44 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1
+      - name: Checkout code (needed for compose file)
+        uses: actions/checkout@v4
+
+      - name: Join Tailscale network
+        uses: tailscale/github-action@v4
         with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          script: |
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Deploy via SSH (Tailscale IP)
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }} # Здесь должен быть Tailscale IP (100.x.y.z)!
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          PROJECT_PATH: ${{ secrets.PROJECT_PATH }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          
+          # Отключаем строгую проверку ключа сервера (для одноразового раннера)
+          ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts 2>/dev/null
+
+          ssh -o StrictHostKeyChecking=no -i ~/.ssh/deploy_key $SSH_USER@$SSH_HOST << EOF
             set -e
-            cd ${{ secrets.PROJECT_PATH }}
-            # Логин в GHCR на сервере (нужен для pull приватных образов)
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            cd $PROJECT_PATH
+            
+            # Логин в GHCR
+            echo "$GH_TOKEN" | docker login ghcr.io -u $GH_ACTOR --password-stdin
+            
+            # Обновляем код (если нужно подтянуть новые compose файлы/env)
+            # git pull origin main  # Раскомментируй, если нужно
+            
+            # Перезапускаем сервисы
             docker compose pull
             docker compose up -d --remove-orphans
             docker image prune -f
+          EOF
