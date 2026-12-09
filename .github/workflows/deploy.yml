@@ -1,4 +1,4 @@
-name: Build & Deploy
+name: Build and Deploy
 
 on:
   push:
@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code (needed for compose file)
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Join Tailscale network
@@ -55,7 +55,7 @@ jobs:
 
       - name: Deploy via SSH (Tailscale IP)
         env:
-          SSH_HOST: ${{ secrets.SSH_HOST }} # Здесь должен быть Tailscale IP (100.x.y.z)!
+          SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
           PROJECT_PATH: ${{ secrets.PROJECT_PATH }}
@@ -66,18 +66,15 @@ jobs:
           echo "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           
-          # Отключаем строгую проверку ключа сервера (для одноразового раннера)
           ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts 2>/dev/null
 
           ssh -o StrictHostKeyChecking=no -i ~/.ssh/deploy_key $SSH_USER@$SSH_HOST << EOF
             set -e
             cd $PROJECT_PATH
             
-            # Логин в GHCR
             echo "$GH_TOKEN" | docker login ghcr.io -u $GH_ACTOR --password-stdin
             
-            # Обновляем код (если нужно подтянуть новые compose файлы/env)
-            # git pull origin main  # Раскомментируй, если нужно
+            # git pull origin main  # Раскомментировать при необходимости
             
             # Перезапускаем сервисы
             docker compose pull
